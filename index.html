@@ -1,92 +1,103 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NETAM FILMS AUTO TRACKER</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;min-height:100vh;padding:20px;
- display:flex;align-items:center;justify-content:center;
- background:#080808;color:#fff;font-family:Arial,sans-serif;
-}
-.panel{
- width:100%;max-width:420px;padding:28px;
- background:#151515;border:1px solid #c49a43;
- border-radius:18px;box-shadow:0 12px 35px #000;
-}
-.brand{text-align:center;color:#e5b84b;font-size:25px;font-weight:bold}
-.sub{text-align:center;color:#aaa;font-size:12px;margin:8px 0 28px}
-h2{text-align:center}
-.tabs{display:flex;gap:10px;margin:22px 0}
-.tabs button{
- flex:1;padding:13px;border:1px solid #c49a43;
- border-radius:9px;background:#222;color:white;
-}
-.tabs button.active{background:#d2a441;color:#111;font-weight:bold}
-label{display:block;margin:16px 0 8px}
-input{
- width:100%;padding:14px;background:#090909;
- border:1px solid #444;border-radius:9px;color:white;font-size:16px;
-}
-.submit{
- width:100%;margin-top:24px;padding:15px;
- background:#d2a441;color:#111;border:0;
- border-radius:9px;font-size:16px;font-weight:bold;
-}
-.note{text-align:center;color:#999;font-size:12px;margin-top:20px}
-#notice{text-align:center;color:#e5b84b;margin-top:12px}
+body{margin:0;background:#101010;color:white;font-family:Arial,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px}
+.card{width:100%;max-width:390px;background:#1b1b1b;border:1px solid #c99b35;border-radius:16px;padding:25px;box-shadow:0 0 25px #000}
+h1{text-align:center;color:#e5b84b;font-size:25px;margin-bottom:5px}
+.sub{text-align:center;color:#aaa;font-size:12px;margin-bottom:25px}
+.tabs{display:flex;gap:8px;margin-bottom:20px}
+.tabs button{flex:1;padding:12px;background:#333;color:white;border:1px solid #555;border-radius:8px}
+.tabs button.active{background:#c99b35;color:#111}
+input{width:100%;padding:14px;margin:8px 0 15px;border-radius:8px;border:1px solid #555;background:#292929;color:white;font-size:16px}
+label{color:#ddd;font-size:14px}
+.login{width:100%;padding:14px;background:#d5a83e;color:#111;font-weight:bold;border:0;border-radius:8px;font-size:16px;margin-top:8px}
+#message{text-align:center;margin-top:18px;font-size:14px;line-height:1.5}
 </style>
 </head>
 <body>
-<main class="panel">
-<div class="brand">NETAM FILMS</div>
+<div class="card">
+<h1>NETAM FILMS</h1>
 <div class="sub">PRODUCTION • AUTO TRACKER</div>
-<h2 id="heading">Driver Login</h2>
 
 <div class="tabs">
-<button id="driver" class="active" type="button">Driver Login</button>
-<button id="admin" type="button">Admin Login</button>
+<button id="driverTab" class="active" onclick="showTab('driver')">Driver Login</button>
+<button id="adminTab" onclick="showTab('admin')">Admin Login</button>
 </div>
 
 <form id="loginForm">
-<label>Mobile Number / Login ID</label>
-<input id="mobile" type="text" placeholder="Enter Login ID" required>
+<label id="userLabel">Mobile Number</label>
+<input id="username" type="tel" placeholder="10 digit mobile number" required>
 
 <label>Password</label>
-<input id="password" type="password" placeholder="Enter Password" required>
+<input id="password" type="password" placeholder="Enter password" required>
 
-<button class="submit" type="submit">LOGIN</button>
+<button class="login" type="submit">LOGIN</button>
 </form>
 
-<div class="note">Secure Access • NETAM FILMS</div>
-<div id="notice"></div>
-</main>
+<div id="message"></div>
+</div>
 
 <script>
-let role="driver";
-const driver=document.getElementById("driver");
-const admin=document.getElementById("admin");
-const heading=document.getElementById("heading");
+const SUPABASE_URL = "https://yaredcxamxmcptlgdwpn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_9ahpQQeRgKNpL1xmMqObvg_HMhAbYzB";
 
-driver.onclick=()=>{
-role="driver";
-driver.classList.add("active");
-admin.classList.remove("active");
-heading.innerText="Driver Login";
-};
-admin.onclick=()=>{
-role="admin";
-admin.classList.add("active");
-driver.classList.remove("active");
-heading.innerText="Admin Login";
-};
-document.getElementById("loginForm").onsubmit=(e)=>{
-e.preventDefault();
-document.getElementById("notice").innerText=
-"Login system abhi Supabase se connect nahi hua hai.";
-};
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentMode = "driver";
+
+function showTab(mode){
+  currentMode = mode;
+  document.getElementById("driverTab").classList.toggle("active",mode==="driver");
+  document.getElementById("adminTab").classList.toggle("active",mode==="admin");
+  document.getElementById("userLabel").textContent =
+    mode==="driver" ? "Mobile Number" : "Admin Email";
+  document.getElementById("username").placeholder =
+    mode==="driver" ? "10 digit mobile number" : "Admin email";
+  document.getElementById("username").type =
+    mode==="driver" ? "tel" : "email";
+  document.getElementById("message").textContent = "";
+}
+
+document.getElementById("loginForm").addEventListener("submit",async function(e){
+  e.preventDefault();
+
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value;
+  const message = document.getElementById("message");
+
+  message.textContent = "Please wait...";
+
+  let email = username;
+
+  if(currentMode==="driver"){
+    if(!/^[0-9]{10}$/.test(username)){
+      message.textContent = "सही 10 अंकों का मोबाइल नंबर डालें।";
+      return;
+    }
+    email = username + "@drivers.netamfilms.in";
+  }
+
+  const {data,error} = await db.auth.signInWithPassword({
+    email: email,
+    password: password
+  });
+
+  if(error){
+    message.textContent = "Login नहीं हुआ: " + error.message;
+    return;
+  }
+
+  message.textContent = currentMode==="driver"
+    ? "Driver login सफल हुआ।"
+    : "Admin login सफल हुआ।";
+});
 </script>
 </body>
 </html>
